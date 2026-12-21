@@ -1,6 +1,10 @@
+import { connection } from "next/server";
 import { requireAdminRole } from "@/lib/admin/auth";
 
+export const instant = false;
+
 export default async function AdminAuditLogsPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data: logs, error } = await supabase
     .from("audit_logs")

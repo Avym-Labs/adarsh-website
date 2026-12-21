@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { getTeamMetricsSettings } from "@/lib/admin/team-data";
 import { requireAdminRole } from "@/lib/admin/auth";
 
+export const instant = false;
+
 export default async function NewTeamMemberPage() {
   await connection();
   const { supabase } = await requireAdminRole(["admin", "principal"]);

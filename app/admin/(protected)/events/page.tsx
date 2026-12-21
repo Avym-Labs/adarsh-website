@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { deleteEventAction, saveEventAction } from "@/app/admin/events/actions";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
@@ -91,7 +92,10 @@ function EventFields({ event }: { event?: EventRecord }) {
   );
 }
 
+export const instant = false;
+
 export default async function AdminEventsPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin", "editor"]);
   const { data: events, error } = await supabase
     .from("events")

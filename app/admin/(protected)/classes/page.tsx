@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import {
   deleteClassAction,
   deleteStreamAction,
@@ -308,7 +309,10 @@ function SubjectFields({
   );
 }
 
+export const instant = false;
+
 export default async function AdminClassesPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const [classResult, streamResult, subjectResult] = await Promise.all([
     supabase

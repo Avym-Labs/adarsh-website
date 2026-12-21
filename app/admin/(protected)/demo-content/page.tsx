@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { RemoveDemoContentButton } from "@/components/admin/remove-demo-content-button";
 import { requireAdminRole } from "@/lib/admin/auth";
 
@@ -17,11 +18,14 @@ const demoTables = [
   { key: "site_settings", label: "Sample site settings" },
 ] as const;
 
+export const instant = false;
+
 export default async function DemoContentPage({
   searchParams,
 }: {
   searchParams: Promise<{ removed?: string }>;
 }) {
+  await connection();
   const [{ supabase }, query] = await Promise.all([requireAdminRole(["admin"]), searchParams]);
   const results = await Promise.all([
     supabase.from("staff").select("id", { count: "exact", head: true }).eq("is_demo", true),

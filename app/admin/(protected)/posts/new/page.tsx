@@ -1,8 +1,12 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { requireAdminRole } from "@/lib/admin/auth";
 import { PostEditor } from "@/app/admin/posts/post-editor";
 
+export const instant = false;
+
 export default async function NewPostPage() {
+  await connection();
   const { supabase, profile } = await requireAdminRole(["admin", "teacher"]);
   const { data: categories, error } = await supabase
     .from("categories")

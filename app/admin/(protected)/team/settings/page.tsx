@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { TeamSettingsForm } from "@/components/admin/team/team-settings-form";
@@ -5,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { getTeamMetricsSettings } from "@/lib/admin/team-data";
 import { requireAdminRole } from "@/lib/admin/auth";
 
+export const instant = false;
+
 export default async function TeamMetricsSettingsPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const metrics = await getTeamMetricsSettings(supabase);
 

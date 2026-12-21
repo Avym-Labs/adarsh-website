@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { reviewPostAction } from "@/app/admin/posts/actions";
@@ -12,7 +13,10 @@ type PostsPageProps = {
 
 const pageSize = 10;
 
+export const instant = false;
+
 export default async function AdminPostsPage({ searchParams }: PostsPageProps) {
+  await connection();
   const context = await requireAdminRole(["admin", "principal", "teacher"]);
   const params = await searchParams;
   const query = params.q?.trim().slice(0, 100) ?? "";

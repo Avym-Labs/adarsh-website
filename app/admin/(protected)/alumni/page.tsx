@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { deleteAlumniAction, saveAlumniAction } from "@/app/admin/community/actions";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
@@ -82,7 +83,10 @@ function AlumniFields({ item }: { item?: Alumni }) {
   );
 }
 
+export const instant = false;
+
 export default async function AdminAlumniPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data, error } = await supabase
     .from("alumni")

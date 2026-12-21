@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { deleteCategoryAction, saveCategoryAction } from "@/app/admin/categories/actions";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
@@ -65,7 +66,10 @@ function CategoryFields({ category }: { category?: Category }) {
   );
 }
 
+export const instant = false;
+
 export default async function AdminCategoriesPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data: categories, error } = await supabase
     .from("categories")

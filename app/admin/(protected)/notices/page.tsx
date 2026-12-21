@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
@@ -71,7 +72,10 @@ function NoticeFields({ notice }: NoticeFieldsProps) {
   );
 }
 
+export const instant = false;
+
 export default async function AdminNoticesPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin", "principal", "editor"]);
   const { data: notices, error } = await supabase
     .from("notices")

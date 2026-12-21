@@ -8,6 +8,8 @@ import { getTeamMetricsSettings } from "@/lib/admin/team-data";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { StaffProfile } from "@/types";
 
+export const instant = false;
+
 export default async function EditTeamMemberPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;

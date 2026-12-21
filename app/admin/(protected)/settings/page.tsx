@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { saveSiteSettingsAction } from "@/app/admin/settings/actions";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
@@ -9,7 +10,10 @@ function pretty(value: Json | null | undefined, fallback: Json) {
   return JSON.stringify(value ?? fallback, null, 2);
 }
 
+export const instant = false;
+
 export default async function AdminSettingsPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data: settings, error } = await supabase
     .from("site_settings")

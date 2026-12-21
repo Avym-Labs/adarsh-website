@@ -1,8 +1,12 @@
+import { connection } from "next/server";
 import { updateMessageStatusAction } from "@/app/admin/messages/actions";
 import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 
+export const instant = false;
+
 export default async function AdminMessagesPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data: messages, error } = await supabase
     .from("contact_messages")

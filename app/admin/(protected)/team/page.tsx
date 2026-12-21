@@ -13,6 +13,8 @@ type TeamPageProps = {
   searchParams: Promise<{ toast?: string }>;
 };
 
+export const instant = false;
+
 export default async function AdminTeamPage({ searchParams }: TeamPageProps) {
   await connection();
   const { supabase, profile } = await requireAdminRole(["admin", "principal"]);

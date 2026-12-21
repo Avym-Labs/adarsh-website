@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import {
   deleteAlbumAction,
   deleteGalleryImageAction,
@@ -124,7 +125,10 @@ function ImageFields({ albumId, image }: { albumId: string; image?: GalleryImage
   );
 }
 
+export const instant = false;
+
 export default async function AdminGalleryPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin", "editor"]);
   const [albumResult, imageResult] = await Promise.all([
     supabase

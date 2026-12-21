@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { deleteTestimonialAction, saveTestimonialAction } from "@/app/admin/community/actions";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
@@ -99,7 +100,10 @@ function TestimonialFields({ item }: { item?: Testimonial }) {
   );
 }
 
+export const instant = false;
+
 export default async function AdminTestimonialsPage() {
+  await connection();
   const { supabase } = await requireAdminRole(["admin"]);
   const { data, error } = await supabase
     .from("testimonials")

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostEditor } from "@/app/admin/posts/post-editor";
@@ -7,7 +8,10 @@ type EditPostPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export const instant = false;
+
 export default async function EditPostPage({ params }: EditPostPageProps) {
+  await connection();
   const { id } = await params;
   if (!/^[\da-f-]{36}$/i.test(id)) notFound();
   const { supabase, profile, user } = await requireAdminRole(["admin", "teacher"]);
