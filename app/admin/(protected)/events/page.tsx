@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { deleteEventAction, saveEventAction } from "@/app/admin/events/actions";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -27,7 +28,7 @@ function EventFields({ event }: { event?: EventRecord }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <TranslationTabs
           fields={[
-            { key: "title", label: "Title", required: true, maxLength: 200 },
+            { key: "title", label: "Title", required: true, minLength: 3, maxLength: 200 },
             { key: "category", label: "Category", maxLength: 100 },
             { key: "description", label: "Description", multiline: true, maxLength: 5000 },
           ]}
@@ -71,6 +72,8 @@ function EventFields({ event }: { event?: EventRecord }) {
           <input
             type="number"
             min={0}
+            max={100000}
+            step={1}
             name="display_order"
             defaultValue={event?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -87,7 +90,7 @@ function EventFields({ event }: { event?: EventRecord }) {
           <input type="hidden" name="is_published" value="false" />
         </label>
       </div>
-      <Button type="submit">Save event</Button>
+      <SubmitButton>Save event</SubmitButton>
     </>
   );
 }
@@ -117,9 +120,9 @@ export default async function AdminEventsPage() {
       </p>
       <details className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm">
         <summary className="cursor-pointer font-semibold">Add event or activity</summary>
-        <form action={saveEventAction} className="mt-5 space-y-4">
+        <ActionForm action={saveEventAction} resetOnSuccess className="mt-5 space-y-4">
           <EventFields />
-        </form>
+        </ActionForm>
       </details>
       <div className="mt-6 space-y-4">
         {events?.map((event) => (
@@ -139,13 +142,13 @@ export default async function AdminEventsPage() {
               </span>
             </summary>
             <div className="mt-5 space-y-4">
-              <form action={saveEventAction} className="space-y-4">
+              <ActionForm action={saveEventAction} className="space-y-4">
                 <EventFields event={event} />
-              </form>
-              <form action={deleteEventAction}>
+              </ActionForm>
+              <ActionForm action={deleteEventAction} className="space-y-2">
                 <input type="hidden" name="id" value={event.id} />
                 <DeleteRecordButton label={`event ${event.title}`} />
-              </form>
+              </ActionForm>
             </div>
           </details>
         ))}

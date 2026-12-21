@@ -5,10 +5,11 @@ import {
   saveAlbumAction,
   saveGalleryImageAction,
 } from "@/app/admin/gallery/actions";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -38,7 +39,7 @@ function AlbumFields({ album }: { album?: Album }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <TranslationTabs
           fields={[
-            { key: "title", label: "Title", required: true, maxLength: 160 },
+            { key: "title", label: "Title", required: true, minLength: 2, maxLength: 160 },
             { key: "description", label: "Description", multiline: true, maxLength: 2000 },
           ]}
           englishValues={{ title: album?.title ?? "", description: album?.description ?? "" }}
@@ -48,6 +49,7 @@ function AlbumFields({ album }: { album?: Album }) {
           Slug
           <input
             required
+            minLength={2}
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             maxLength={160}
             name="slug"
@@ -67,6 +69,8 @@ function AlbumFields({ album }: { album?: Album }) {
           <input
             type="number"
             min={0}
+            max={100000}
+            step={1}
             name="display_order"
             defaultValue={album?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -83,7 +87,7 @@ function AlbumFields({ album }: { album?: Album }) {
           <input type="hidden" name="is_published" value="false" />
         </label>
       </div>
-      <Button type="submit">Save album</Button>
+      <SubmitButton>Save album</SubmitButton>
     </>
   );
 }
@@ -112,15 +116,17 @@ function ImageFields({ albumId, image }: { albumId: string; image?: GalleryImage
           <input
             type="number"
             min={0}
+            max={100000}
+            step={1}
             name="display_order"
             defaultValue={image?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
           />
         </label>
       </div>
-      <Button type="submit" size="sm" variant="outline">
+      <SubmitButton size="sm" variant="outline">
         Save image
-      </Button>
+      </SubmitButton>
     </>
   );
 }
@@ -153,9 +159,9 @@ export default async function AdminGalleryPage() {
       <p className="mt-2 text-muted-foreground">Manage photo albums and their images.</p>
       <details className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm">
         <summary className="cursor-pointer font-semibold">Add album</summary>
-        <form action={saveAlbumAction} className="mt-5 space-y-4">
+        <ActionForm action={saveAlbumAction} resetOnSuccess className="mt-5 space-y-4">
           <AlbumFields />
-        </form>
+        </ActionForm>
       </details>
       <div className="mt-6 space-y-4">
         {albums.map((album) => {
@@ -177,37 +183,38 @@ export default async function AdminGalleryPage() {
                 </span>
               </summary>
               <div className="mt-5 space-y-5">
-                <form action={saveAlbumAction} className="space-y-4">
+                <ActionForm action={saveAlbumAction} className="space-y-4">
                   <AlbumFields album={album} />
-                </form>
-                <form action={deleteAlbumAction}>
+                </ActionForm>
+                <ActionForm action={deleteAlbumAction}>
                   <input type="hidden" name="id" value={album.id} />
                   <DeleteRecordButton label={`album ${album.title}`} />
-                </form>
+                </ActionForm>
                 <div className="border-t border-border pt-5">
                   <h2 className="font-semibold">Images</h2>
-                  <form
+                  <ActionForm
                     action={saveGalleryImageAction}
+                    resetOnSuccess
                     className="mt-4 space-y-3 rounded-xl bg-muted/40 p-4"
                   >
                     <ImageFields albumId={album.id} />
-                  </form>
+                  </ActionForm>
                   <div className="mt-4 space-y-3">
                     {albumImages.map((image) => (
                       <div
                         key={image.id}
                         className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
                       >
-                        <form
+                        <ActionForm
                           action={saveGalleryImageAction}
                           className="grid flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
                         >
                           <ImageFields albumId={album.id} image={image} />
-                        </form>
-                        <form action={deleteGalleryImageAction}>
+                        </ActionForm>
+                        <ActionForm action={deleteGalleryImageAction}>
                           <input type="hidden" name="id" value={image.id} />
                           <DeleteRecordButton label="gallery image" />
-                        </form>
+                        </ActionForm>
                       </div>
                     ))}
                   </div>

@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { deleteTestimonialAction, saveTestimonialAction } from "@/app/admin/community/actions";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -39,7 +40,14 @@ function TestimonialFields({ item }: { item?: Testimonial }) {
         <TranslationTabs
           fields={[
             { key: "role", label: "Role", maxLength: 120 },
-            { key: "text", label: "Quote", required: true, multiline: true, maxLength: 3000 },
+            {
+              key: "text",
+              label: "Quote",
+              required: true,
+              minLength: 3,
+              multiline: true,
+              maxLength: 3000,
+            },
           ]}
           englishValues={{ role: item?.role ?? "", text: item?.text ?? "" }}
           translations={item?.translations}
@@ -79,6 +87,8 @@ function TestimonialFields({ item }: { item?: Testimonial }) {
           <input
             type="number"
             min={0}
+            max={100000}
+            step={1}
             name="display_order"
             defaultValue={item?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -95,7 +105,7 @@ function TestimonialFields({ item }: { item?: Testimonial }) {
           <input type="hidden" name="is_visible" value="false" />
         </label>
       </div>
-      <Button type="submit">Save testimonial</Button>
+      <SubmitButton>Save testimonial</SubmitButton>
     </>
   );
 }
@@ -121,9 +131,9 @@ export default async function AdminTestimonialsPage() {
       <p className="mt-2 text-muted-foreground">Manage student, parent, and alumni testimonials.</p>
       <details className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm">
         <summary className="cursor-pointer font-semibold">Add testimonial</summary>
-        <form action={saveTestimonialAction} className="mt-5 space-y-4">
+        <ActionForm action={saveTestimonialAction} resetOnSuccess className="mt-5 space-y-4">
           <TestimonialFields />
-        </form>
+        </ActionForm>
       </details>
       <div className="mt-6 space-y-4">
         {data?.map((item) => (
@@ -141,13 +151,13 @@ export default async function AdminTestimonialsPage() {
               </span>
             </summary>
             <div className="mt-5 space-y-4">
-              <form action={saveTestimonialAction} className="space-y-4">
+              <ActionForm action={saveTestimonialAction} className="space-y-4">
                 <TestimonialFields item={item} />
-              </form>
-              <form action={deleteTestimonialAction}>
+              </ActionForm>
+              <ActionForm action={deleteTestimonialAction} className="space-y-2">
                 <input type="hidden" name="id" value={item.id} />
                 <DeleteRecordButton label={`testimonial from ${item.name}`} />
-              </form>
+              </ActionForm>
             </div>
           </details>
         ))}

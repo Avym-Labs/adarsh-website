@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useActionFormContext } from "@/components/admin/action-form";
 import { Button } from "@/components/ui/button";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -25,9 +26,27 @@ export function MediaUploadField({
   required?: boolean;
 }) {
   const inputId = useId();
+  const formContext = useActionFormContext();
+  const registerUploadState = formContext?.registerUploadState;
+  const resetSignal = formContext?.resetSignal ?? 0;
   const [url, setUrl] = useState(value);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [prevResetSignal, setPrevResetSignal] = useState(resetSignal);
+
+  if (resetSignal !== prevResetSignal) {
+    setPrevResetSignal(resetSignal);
+    setUrl(value);
+    setError("");
+  }
+
+  useEffect(() => {
+    if (!registerUploadState) return;
+    registerUploadState(inputId, uploading);
+    return () => {
+      registerUploadState(inputId, false);
+    };
+  }, [inputId, registerUploadState, uploading]);
 
   async function uploadFile(file: File | undefined) {
     setError("");
@@ -114,7 +133,11 @@ export function MediaUploadField({
   }
 
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2"
+      aria-busy={uploading || undefined}
+      data-uploading={uploading ? "true" : "false"}
+    >
       <label htmlFor={inputId} className="block text-sm font-medium">
         {label}
       </label>
@@ -162,9 +185,14 @@ export function MediaUploadField({
         </div>
       )}
       {url && kind === "pdf" && (
-        <a href={url} target="_blank" rel="noreferrer" className="text-sm text-secondary underline">
-          View attached PDF
-        </a>
+        <div className="flex items-center gap-3">
+          <a href={url} target="_blank" rel="noreferrer" className="text-sm text-secondary underline">
+            View attached PDF
+          </a>
+          <Button type="button" variant="outline" size="sm" onClick={() => setUrl("")}>
+            Remove PDF
+          </Button>
+        </div>
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">

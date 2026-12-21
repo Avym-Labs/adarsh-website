@@ -2,9 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  actionDbError,
+  actionError,
+  actionSuccess,
+  type AdminActionState,
+} from "@/lib/admin/action-state";
 import { requireAdminRole } from "@/lib/admin/auth";
 
-export async function updateMessageStatusAction(formData: FormData) {
+export async function updateMessageStatusAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const { supabase } = await requireAdminRole(["admin"]);
+
   const parsed = z
     .object({
       id: z.string().uuid(),
@@ -14,9 +25,10 @@ export async function updateMessageStatusAction(formData: FormData) {
       id: formData.get("id"),
       status: formData.get("status"),
     });
-  if (!parsed.success) throw new Error("Invalid contact message update.");
+  if (!parsed.success) {
+    return actionError("Invalid contact message update.");
+  }
 
-  const { supabase } = await requireAdminRole(["admin"]);
   const { data, error } = await supabase
     .from("contact_messages")
     .update({ status: parsed.data.status })
@@ -25,9 +37,13 @@ export async function updateMessageStatusAction(formData: FormData) {
     .maybeSingle();
   if (error) {
     console.error("Could not update contact message status.", error);
-    throw new Error("Could not update this message.");
+    return actionDbError(error, "Could not update this message.");
   }
-  if (!data) throw new Error("This message no longer exists.");
+  if (!data) {
+    return actionError("This message no longer exists.");
+  }
+
   revalidatePath("/admin/messages");
   revalidatePath("/admin");
+  return actionSuccess(`Marked as ${parsed.data.status}.`);
 }

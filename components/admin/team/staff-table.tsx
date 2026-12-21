@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical } from "lucide-react";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import {
   setStaffActiveAction,
@@ -106,10 +107,10 @@ function StaffRowActions({
       >
         {pending ? "Saving..." : person.is_active ? "Hide" : "Show"}
       </button>
-      <form action={deleteStaffAction}>
+      <ActionForm action={deleteStaffAction} className="inline-flex flex-col items-start gap-1">
         <input type="hidden" name="id" value={person.id} />
         <DeleteRecordButton label={`staff profile for ${person.name}`} />
-      </form>
+      </ActionForm>
     </div>
   );
 }

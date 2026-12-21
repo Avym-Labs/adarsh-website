@@ -130,16 +130,16 @@ export function StaffForm({
     form.clearErrors("root.server");
     startTransition(async () => {
       const result = await saveStaffAction({ ...values, translations: localizedValues });
-      if (result.fieldErrors) {
+      if (result?.fieldErrors) {
         for (const field of fieldNames) {
           const message = result.fieldErrors[field];
           if (message) form.setError(field, { type: "server", message });
         }
       }
-      if (result.error) {
+      if (result?.error) {
         form.setError("root.server", { type: "server", message: result.error });
       }
-      if (!result.error && !result.fieldErrors) {
+      if (result && !result.error && !result.fieldErrors) {
         form.setError("root.server", {
           type: "server",
           message: "The staff profile could not be saved.",

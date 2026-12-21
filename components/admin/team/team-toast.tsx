@@ -12,13 +12,21 @@ const toastMessages: Record<string, string> = {
 
 export function TeamToast({ kind }: { kind?: string }) {
   const message = kind ? toastMessages[kind] : undefined;
+  const [prevKind, setPrevKind] = useState(kind);
+  const [prevMessage, setPrevMessage] = useState(message);
   const [visible, setVisible] = useState(Boolean(message));
 
+  if (kind !== prevKind || message !== prevMessage) {
+    setPrevKind(kind);
+    setPrevMessage(message);
+    setVisible(Boolean(message));
+  }
+
   useEffect(() => {
-    if (!message) return;
+    if (!message || !visible) return;
     const timer = window.setTimeout(() => setVisible(false), 4000);
     return () => window.clearTimeout(timer);
-  }, [message]);
+  }, [kind, message, visible]);
 
   if (!message || !visible) return null;
 

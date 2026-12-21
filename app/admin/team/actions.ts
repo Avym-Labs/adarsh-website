@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { actionDbError, actionError, type AdminActionState } from "@/lib/admin/action-state";
 import { requireAdminRole } from "@/lib/admin/auth";
 import { mergeTranslationValues } from "@/lib/i18n/content";
 import {
@@ -167,9 +168,12 @@ export async function saveStaffAction(input: unknown): Promise<StaffActionState>
   redirect(`/admin/team?toast=${toast}`);
 }
 
-export async function deleteStaffAction(formData: FormData) {
+export async function deleteStaffAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
   const id = z.string().uuid().safeParse(formData.get("id"));
-  if (!id.success) throw new Error("Invalid staff record.");
+  if (!id.success) return actionError("Invalid staff record.");
 
   const { supabase } = await requireAdminRole(["admin", "principal"]);
   const { data: staff, error: readError } = await supabase
@@ -179,9 +183,9 @@ export async function deleteStaffAction(formData: FormData) {
     .maybeSingle();
   if (readError) {
     console.error("Could not load the staff photo before deleting the record.", readError);
-    throw new Error("Could not delete this staff member.");
+    return actionDbError(readError, "Could not delete this staff member.");
   }
-  if (!staff) throw new Error("This staff member no longer exists.");
+  if (!staff) return actionError("This staff member no longer exists.");
 
   const { data, error } = await supabase
     .from("staff")
@@ -191,9 +195,9 @@ export async function deleteStaffAction(formData: FormData) {
     .maybeSingle();
   if (error) {
     console.error("Could not delete staff record.", error);
-    throw new Error("Could not delete this staff member.");
+    return actionDbError(error, "Could not delete this staff member.");
   }
-  if (!data) throw new Error("This staff member could not be deleted.");
+  if (!data) return actionError("This staff member could not be deleted.");
 
   const cleanupError = await removeStaffPhotoIfUnused(supabase, staff.photo_url, id.data);
   revalidateTeamPages();

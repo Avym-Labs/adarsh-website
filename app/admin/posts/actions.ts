@@ -2,12 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  actionDbError,
+  actionError,
+  actionSuccess,
+  mapAdminDbError,
+  type AdminActionState,
+} from "@/lib/admin/action-state";
 import { requireAdminContext } from "@/lib/admin/auth";
 import { mergeTextTranslations } from "@/lib/i18n/content";
 import { optionalHttpUrlSchema } from "@/lib/url";
 import type { Database, Json } from "@/types/database";
 
-export type PostActionState = { error?: string; success?: string };
+export type PostActionState = AdminActionState;
 
 const postFieldsSchema = z.object({
   id: z.string().uuid().optional(),
@@ -52,8 +59,11 @@ export async function savePostAction(
   _previousState: PostActionState,
   formData: FormData,
 ): Promise<PostActionState> {
+  const existingId = z.string().uuid().safeParse(formData.get("id"));
+  const preservedExtra = existingId.success ? { id: existingId.data } : undefined;
+
   if (formData.getAll("media_uploading").includes("true")) {
-    return { error: "Wait for the cover image upload to finish before saving." };
+    return actionError("Wait for the cover image upload to finish before saving.", preservedExtra);
   }
   const parsed = postFieldsSchema.safeParse({
     id: formData.get("id") || undefined,
@@ -64,18 +74,20 @@ export async function savePostAction(
     category_id: formData.get("category_id") ?? "",
     intent: formData.get("intent"),
   });
-  if (!parsed.success) return { error: "Review the title, slug, and other required fields." };
+  if (!parsed.success) {
+    return actionError("Review the title, slug, and other required fields.", preservedExtra);
+  }
 
   const contentInput = formData.get("content_json");
   if (typeof contentInput !== "string" || contentInput.length > 500_000) {
-    return { error: "The post content is missing or too large." };
+    return actionError("The post content is missing or too large.", preservedExtra);
   }
 
   let content: unknown;
   try {
     content = JSON.parse(contentInput);
   } catch {
-    return { error: "The post content is not valid editor data." };
+    return actionError("The post content is not valid editor data.", preservedExtra);
   }
   if (
     !isJson(content) ||
@@ -84,15 +96,15 @@ export async function savePostAction(
     Array.isArray(content) ||
     content.type !== "doc"
   ) {
-    return { error: "The post content is not a valid rich-text document." };
+    return actionError("The post content is not a valid rich-text document.", preservedExtra);
   }
 
   const { supabase, profile, user } = await requireAdminContext();
   if (profile.role !== "admin" && profile.role !== "teacher") {
-    return { error: "Your account cannot create or edit posts." };
+    return actionError("Your account cannot create or edit posts.", preservedExtra);
   }
   if (parsed.data.intent === "publish" && profile.role !== "admin") {
-    return { error: "Only an administrator can publish directly." };
+    return actionError("Only an administrator can publish directly.", preservedExtra);
   }
 
   const status: Database["public"]["Enums"]["post_status"] =
@@ -112,6 +124,7 @@ export async function savePostAction(
   };
 
   let previousSlug = "";
+  let savedId = parsed.data.id;
   if (parsed.data.id) {
     const { data: previousPost, error: previousError } = await supabase
       .from("posts")
@@ -120,15 +133,17 @@ export async function savePostAction(
       .maybeSingle();
     if (previousError) {
       console.error("Could not load the post before saving.", previousError);
-      return { error: "Could not load this post for editing." };
+      return actionError("Could not load this post for editing.", { id: parsed.data.id });
     }
-    if (!previousPost) return { error: "This post no longer exists or you cannot edit it." };
+    if (!previousPost) return actionError("This post no longer exists or you cannot edit it.");
     if (
       profile.role === "teacher" &&
       (previousPost.author_id !== user.id ||
         (previousPost.status !== "draft" && previousPost.status !== "pending"))
     ) {
-      return { error: "You can only edit your own draft or pending posts." };
+      return actionError("You can only edit your own draft or pending posts.", {
+        id: parsed.data.id,
+      });
     }
     previousSlug = previousPost.slug;
 
@@ -148,34 +163,66 @@ export async function savePostAction(
       .maybeSingle();
     if (error) {
       console.error("Could not update the post.", error);
-      return { error: "Could not save your post. Check the slug is unique and try again." };
+      return actionError(
+        mapAdminDbError(
+          error,
+          "Could not save your post. Check the slug is unique and try again.",
+          {
+            duplicateMessage: "A post with this slug already exists. Choose a different slug.",
+            foreignKeyMessage: "The selected category is no longer available.",
+          },
+        ),
+        { id: parsed.data.id },
+      );
     }
-    if (!data) return { error: "You no longer have permission to edit this post." };
+    if (!data) {
+      return actionError("You no longer have permission to edit this post.", {
+        id: parsed.data.id,
+      });
+    }
+    savedId = data.id;
   } else {
-    const { error } = await supabase.from("posts").insert({
-      ...payload,
-      translations: mergeTextTranslations({}, formData, ["title", "excerpt"]),
-      author_id: user.id,
-      author_name: profile.name,
-    });
+    const { data: created, error } = await supabase
+      .from("posts")
+      .insert({
+        ...payload,
+        translations: mergeTextTranslations({}, formData, ["title", "excerpt"]),
+        author_id: user.id,
+        author_name: profile.name,
+      })
+      .select("id")
+      .single();
     if (error) {
       console.error("Could not create the post.", error);
-      return { error: "Could not save your post. Check the slug is unique and try again." };
+      return actionDbError(
+        error,
+        "Could not save your post. Check the slug is unique and try again.",
+        {
+          duplicateMessage: "A post with this slug already exists. Choose a different slug.",
+          foreignKeyMessage: "The selected category is no longer available.",
+        },
+      );
     }
+    savedId = created.id;
   }
 
   revalidateBlog([previousSlug, parsed.data.slug]);
-  return { success: status === "pending" ? "Post submitted for review." : "Post saved." };
+  return actionSuccess(status === "pending" ? "Post submitted for review." : "Post saved.", {
+    id: savedId,
+  });
 }
 
-export async function reviewPostAction(formData: FormData) {
+export async function reviewPostAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
   const id = z.string().uuid().safeParse(formData.get("id"));
   const status = z.enum(["published", "rejected"]).safeParse(formData.get("status"));
-  if (!id.success || !status.success) throw new Error("Invalid post review request.");
+  if (!id.success || !status.success) return actionError("Invalid post review request.");
 
   const { supabase, profile } = await requireAdminContext();
   if (profile.role !== "admin" && profile.role !== "principal") {
-    throw new Error("Your account cannot review posts.");
+    return actionError("Your account cannot review posts.");
   }
 
   const { data, error } = await supabase
@@ -188,8 +235,11 @@ export async function reviewPostAction(formData: FormData) {
 
   if (error) {
     console.error("Could not review the post.", error);
-    throw new Error("Could not update the post review status.");
+    return actionDbError(error, "Could not update the post review status.");
   }
-  if (!data) throw new Error("This post is no longer pending or cannot be reviewed.");
+  if (!data) return actionError("This post is no longer pending or cannot be reviewed.");
   revalidateBlog([data.slug]);
+  return actionSuccess(
+    status.data === "published" ? "Post approved and published." : "Post rejected.",
+  );
 }

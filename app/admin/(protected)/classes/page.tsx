@@ -7,9 +7,15 @@ import {
   saveStreamAction,
   saveSubjectAction,
 } from "@/app/admin/classes/actions";
+import { ActionForm } from "@/components/admin/action-form";
+import {
+  ClassNodeFields,
+  StreamParentFields,
+  SubjectParentFields,
+} from "@/components/admin/class-parent-fields";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -62,118 +68,35 @@ function ClassFields({ row, divisions }: { row?: ClassRow; divisions: ClassRow[]
       <div className="grid gap-3 sm:grid-cols-2">
         <TranslationTabs
           fields={[
-            { key: "name", label: "Name", required: true, maxLength: 120 },
+            { key: "name", label: "Name", required: true, minLength: 1, maxLength: 120 },
             { key: "description", label: "Description", maxLength: 1000 },
           ]}
           englishValues={{ name: row?.name ?? "", description: row?.description ?? "" }}
           translations={row?.translations}
         />
-        <label className="text-sm font-medium">
-          Node type
-          <select
-            name="kind"
-            defaultValue={row?.kind ?? "division"}
-            className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-          >
-            <option value="division">Division</option>
-            <option value="grade">Grade</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Parent division (required for grades)
-          <select
-            name="parent_id"
-            defaultValue={row?.parent_id ?? ""}
-            className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-          >
-            <option value="">No parent</option>
-            {divisions.map((division) => (
-              <option key={division.id} value={division.id}>
-                {division.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Grade level (grades only)
-          <input
-            type="number"
-            name="grade_level"
-            min={1}
-            max={12}
-            defaultValue={row?.grade_level ?? ""}
-            className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-          />
-        </label>
+        <ClassNodeFields
+          currentId={row?.id}
+          defaultKind={row?.kind ?? "division"}
+          defaultParentId={row?.parent_id ?? ""}
+          defaultGradeLevel={row?.grade_level ?? ""}
+          divisions={divisions}
+        />
         <label className="text-sm font-medium">
           Display order
           <input
             type="number"
             name="display_order"
             min={0}
+            max={100000}
+            step={1}
             defaultValue={row?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
           />
         </label>
       </div>
       <ActiveToggle checked={row?.is_active ?? true} />
-      <Button type="submit">Save class node</Button>
+      <SubmitButton pendingLabel="Saving class...">Save class node</SubmitButton>
     </>
-  );
-}
-
-function ParentFields({
-  row,
-  classes,
-  streams,
-}: {
-  row?: StreamRow;
-  classes: ClassRow[];
-  streams: StreamRow[];
-}) {
-  const defaultKind: "class" | "stream" = row ? (row.class_id ? "class" : "stream") : "class";
-  const defaultParent = row?.class_id ?? row?.parent_id ?? "";
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">
-        Parent type
-        <select
-          name="parent_kind"
-          defaultValue={defaultKind}
-          className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-        >
-          <option value="class">Class</option>
-          <option value="stream">Stream</option>
-        </select>
-      </label>
-      <label className="text-sm font-medium">
-        Parent node
-        <select
-          name="parent_id"
-          defaultValue={defaultParent}
-          required
-          className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-        >
-          <optgroup label="Classes">
-            {classes.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Streams">
-            {streams
-              .filter((item) => item.id !== row?.id)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-          </optgroup>
-        </select>
-      </label>
-    </div>
   );
 }
 
@@ -186,15 +109,24 @@ function StreamFields({
   classes: ClassRow[];
   streams: StreamRow[];
 }) {
+  const defaultParentKind: "class" | "stream" = row ? (row.class_id ? "class" : "stream") : "class";
+  const defaultParentId = row?.class_id ?? row?.parent_id ?? "";
+
   return (
     <>
       {row && <input type="hidden" name="id" value={row.id} />}
       <TranslationTabs
-        fields={[{ key: "name", label: "Name", required: true, maxLength: 120 }]}
+        fields={[{ key: "name", label: "Name", required: true, minLength: 1, maxLength: 120 }]}
         englishValues={{ name: row?.name ?? "" }}
         translations={row?.translations}
       />
-      <ParentFields row={row} classes={classes} streams={streams} />
+      <StreamParentFields
+        currentId={row?.id}
+        defaultParentKind={defaultParentKind}
+        defaultParentId={defaultParentId}
+        classes={classes}
+        streams={streams}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium">
           Display order
@@ -202,13 +134,15 @@ function StreamFields({
             type="number"
             name="display_order"
             min={0}
+            max={100000}
+            step={1}
             defaultValue={row?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
           />
         </label>
         <ActiveToggle checked={row?.is_active ?? true} />
       </div>
-      <Button type="submit">Save stream</Button>
+      <SubmitButton pendingLabel="Saving stream...">Save stream</SubmitButton>
     </>
   );
 }
@@ -224,69 +158,39 @@ function SubjectFields({
   streams: StreamRow[];
   subjects: SubjectRow[];
 }) {
-  const parentKind = row?.class_id ? "class" : row?.stream_id ? "stream" : "subject";
-  const parentId = row?.class_id ?? row?.stream_id ?? row?.parent_id ?? "";
+  const defaultParentKind: "class" | "stream" | "subject" = row
+    ? row.class_id
+      ? "class"
+      : row.stream_id
+        ? "stream"
+        : "subject"
+    : "class";
+  const defaultParentId = row?.class_id ?? row?.stream_id ?? row?.parent_id ?? "";
+
   return (
     <>
       {row && <input type="hidden" name="id" value={row.id} />}
       <TranslationTabs
-        fields={[{ key: "name", label: "Name", required: true, maxLength: 120 }]}
+        fields={[{ key: "name", label: "Name", required: true, minLength: 1, maxLength: 120 }]}
         englishValues={{ name: row?.name ?? "" }}
         translations={row?.translations}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium">
-          Parent type
-          <select
-            name="parent_kind"
-            defaultValue={parentKind}
-            className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-          >
-            <option value="class">Class</option>
-            <option value="stream">Stream</option>
-            <option value="subject">Subject</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Parent node
-          <select
-            name="parent_id"
-            defaultValue={parentId}
-            required
-            className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
-          >
-            <optgroup label="Classes">
-              {classes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Streams">
-              {streams.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Subjects">
-              {subjects
-                .filter((item) => item.id !== row?.id)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-            </optgroup>
-          </select>
-        </label>
-      </div>
+      <SubjectParentFields
+        currentId={row?.id}
+        defaultParentKind={defaultParentKind}
+        defaultParentId={defaultParentId}
+        classes={classes}
+        streams={streams}
+        subjects={subjects}
+      />
       <label className="block text-sm font-medium">
         Syllabus URL
         <input
           type="url"
           name="syllabus_url"
           maxLength={2000}
+          pattern="https?://.+"
+          placeholder="https://..."
           defaultValue={row?.syllabus_url ?? ""}
           className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
         />
@@ -298,13 +202,15 @@ function SubjectFields({
             type="number"
             name="display_order"
             min={0}
+            max={100000}
+            step={1}
             defaultValue={row?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
           />
         </label>
         <ActiveToggle checked={row?.is_active ?? true} />
       </div>
-      <Button type="submit">Save subject</Button>
+      <SubmitButton pendingLabel="Saving subject...">Save subject</SubmitButton>
     </>
   );
 }
@@ -356,9 +262,9 @@ export default async function AdminClassesPage() {
           <h2 className="text-xl font-bold text-primary">Classes and grades</h2>
           <details className="mt-3 rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer font-semibold">Add class node</summary>
-            <form action={saveClassAction} className="mt-4 space-y-4">
+            <ActionForm action={saveClassAction} resetOnSuccess className="mt-4 space-y-4">
               <ClassFields divisions={divisions} />
-            </form>
+            </ActionForm>
           </details>
           <div className="mt-3 space-y-3">
             {classes.map((row) => (
@@ -371,13 +277,13 @@ export default async function AdminClassesPage() {
                     {row.is_active ? "" : " · Hidden"}
                   </span>
                 </summary>
-                <form action={saveClassAction} className="mt-4 space-y-4">
+                <ActionForm action={saveClassAction} className="mt-4 space-y-4">
                   <ClassFields row={row} divisions={divisions} />
-                </form>
-                <form action={deleteClassAction} className="mt-3">
+                </ActionForm>
+                <ActionForm action={deleteClassAction} className="mt-3 space-y-2">
                   <input type="hidden" name="id" value={row.id} />
                   <DeleteRecordButton label={`class ${row.name}`} />
-                </form>
+                </ActionForm>
               </details>
             ))}
           </div>
@@ -387,9 +293,9 @@ export default async function AdminClassesPage() {
           <h2 className="text-xl font-bold text-primary">Streams</h2>
           <details className="mt-3 rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer font-semibold">Add stream</summary>
-            <form action={saveStreamAction} className="mt-4 space-y-4">
+            <ActionForm action={saveStreamAction} resetOnSuccess className="mt-4 space-y-4">
               <StreamFields classes={classes} streams={streams} />
-            </form>
+            </ActionForm>
           </details>
           <div className="mt-3 space-y-3">
             {streams.map((row) => (
@@ -398,13 +304,13 @@ export default async function AdminClassesPage() {
                   {row.name}
                   {row.is_active ? "" : " · Hidden"}
                 </summary>
-                <form action={saveStreamAction} className="mt-4 space-y-4">
+                <ActionForm action={saveStreamAction} className="mt-4 space-y-4">
                   <StreamFields row={row} classes={classes} streams={streams} />
-                </form>
-                <form action={deleteStreamAction} className="mt-3">
+                </ActionForm>
+                <ActionForm action={deleteStreamAction} className="mt-3 space-y-2">
                   <input type="hidden" name="id" value={row.id} />
                   <DeleteRecordButton label={`stream ${row.name}`} />
-                </form>
+                </ActionForm>
               </details>
             ))}
           </div>
@@ -414,9 +320,9 @@ export default async function AdminClassesPage() {
           <h2 className="text-xl font-bold text-primary">Subjects</h2>
           <details className="mt-3 rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer font-semibold">Add subject</summary>
-            <form action={saveSubjectAction} className="mt-4 space-y-4">
+            <ActionForm action={saveSubjectAction} resetOnSuccess className="mt-4 space-y-4">
               <SubjectFields classes={classes} streams={streams} subjects={subjects} />
-            </form>
+            </ActionForm>
           </details>
           <div className="mt-3 space-y-3">
             {subjects.map((row) => (
@@ -425,18 +331,18 @@ export default async function AdminClassesPage() {
                   {row.name}
                   {row.is_active ? "" : " · Hidden"}
                 </summary>
-                <form action={saveSubjectAction} className="mt-4 space-y-4">
+                <ActionForm action={saveSubjectAction} className="mt-4 space-y-4">
                   <SubjectFields
                     row={row}
                     classes={classes}
                     streams={streams}
                     subjects={subjects}
                   />
-                </form>
-                <form action={deleteSubjectAction} className="mt-3">
+                </ActionForm>
+                <ActionForm action={deleteSubjectAction} className="mt-3 space-y-2">
                   <input type="hidden" name="id" value={row.id} />
                   <DeleteRecordButton label={`subject ${row.name}`} />
-                </form>
+                </ActionForm>
               </details>
             ))}
           </div>

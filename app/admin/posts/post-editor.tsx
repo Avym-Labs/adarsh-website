@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useActionState } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
@@ -37,7 +36,9 @@ export function PostEditor({
   categories: CategoryOption[];
   canPublish: boolean;
 }) {
-  const [state, formAction, isPending] = useActionState(savePostAction, initialState);
+  const [state, formAction, isActionPending] = useActionState(savePostAction, initialState);
+  const [isTransitionPending, startTransition] = useTransition();
+  const [createdPostId, setCreatedPostId] = useState<string | undefined>(post?.id);
   const [coverUrl, setCoverUrl] = useState(post?.cover_url ?? "");
   const [preview, setPreview] = useState(false);
   const [contentJson, setContentJson] = useState(
@@ -45,6 +46,13 @@ export function PostEditor({
   );
   const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
+
+  if (state.id && state.id !== createdPostId) {
+    setCreatedPostId(state.id);
+  }
+
+  const isPending = isActionPending || isTransitionPending;
+  const postId = post?.id ?? state.id ?? createdPostId;
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -112,16 +120,35 @@ export function PostEditor({
     }
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isPending || uploading) return;
+
+    const formData = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (
+      (submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) &&
+      submitter.name
+    ) {
+      formData.set(submitter.name, submitter.value);
+    }
+
+    startTransition(() => {
+      formAction(formData);
+    });
+  }
+
   return (
-    <form action={formAction} className="space-y-6">
-      {post && <input type="hidden" name="id" value={post.id} />}
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {postId && <input type="hidden" name="id" value={postId} />}
       <input type="hidden" name="content_json" value={contentJson} />
       <input type="hidden" name="cover_url" value={coverUrl} />
+      <input type="hidden" name="media_uploading" value={uploading ? "true" : "false"} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <TranslationTabs
           fields={[
-            { key: "title", label: "Title", required: true, maxLength: 180 },
+            { key: "title", label: "Title", required: true, minLength: 3, maxLength: 180 },
             { key: "excerpt", label: "Excerpt", multiline: true, maxLength: 500 },
           ]}
           englishValues={{ title: post?.title ?? "", excerpt: post?.excerpt ?? "" }}
@@ -138,6 +165,7 @@ export function PostEditor({
             id="post-slug"
             name="slug"
             required
+            minLength={3}
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             maxLength={180}
             defaultValue={post?.slug ?? ""}
@@ -177,7 +205,11 @@ export function PostEditor({
             id="cover-image"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/avif"
-            onChange={(event) => void uploadCover(event.currentTarget.files?.[0])}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              void uploadCover(file);
+            }}
             className="max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2"
           />
           {uploading && (

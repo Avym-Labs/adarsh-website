@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { saveSiteSettingsAction } from "@/app/admin/settings/actions";
-import { TranslationTabs } from "@/components/admin/translation-tabs";
+import { ActionForm } from "@/components/admin/action-form";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { TranslationTabs } from "@/components/admin/translation-tabs";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -31,7 +32,7 @@ export default async function AdminSettingsPage() {
       <p className="mt-2 mb-7 text-muted-foreground">
         Update the public home page, contact information, and school journey.
       </p>
-      <form
+      <ActionForm
         action={saveSiteSettingsAction}
         className="space-y-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm sm:p-7"
       >
@@ -108,6 +109,8 @@ export default async function AdminSettingsPage() {
               name="journey_video_url"
               type="url"
               maxLength={2000}
+              pattern="https?://.+"
+              placeholder="https://..."
               defaultValue={settings?.journey_video_url ?? ""}
               className="mt-2 min-h-11 w-full rounded-lg border border-input bg-background px-3 font-normal"
             />
@@ -156,8 +159,8 @@ export default async function AdminSettingsPage() {
             />
           </label>
         </div>
-        <Button type="submit">Save site settings</Button>
-      </form>
+        <SubmitButton pendingLabel="Saving settings...">Save site settings</SubmitButton>
+      </ActionForm>
     </div>
   );
 }

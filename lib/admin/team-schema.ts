@@ -34,7 +34,16 @@ export function createStaffSchema(currentYear: number) {
       subject: z.string().trim().max(120),
       qualification: z.string().trim().min(2).max(240),
       joining_year: z.coerce.number().int().min(1950).max(currentYear),
-      previous_experience: z.coerce.number().int().min(0).max(80).default(0),
+      previous_experience: z.preprocess(
+        (value) =>
+          value === "" ||
+          value === null ||
+          value === undefined ||
+          (typeof value === "number" && Number.isNaN(value))
+            ? 0
+            : value,
+        z.coerce.number().int().min(0).max(80),
+      ),
       photo_url: z
         .string()
         .trim()

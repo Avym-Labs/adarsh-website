@@ -70,16 +70,15 @@ async function AdminLoginContent({ searchParams }: LoginPageProps) {
           Adarsh School
         </Link>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-primary">Admin sign-in</h1>
-        {error === "profile" || error === "role" ? (
+        {user ? (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            This account does not have an active staff profile.
+          </p>
+        ) : error === "profile" || error === "role" ? (
           <p role="alert" className="mt-3 text-sm text-destructive">
             Your account does not have access to this area.
           </p>
         ) : null}
-        {user && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            This account does not have an active staff profile.
-          </p>
-        )}
         <p className="mt-2 mb-7 text-muted-foreground">Sign in with your school staff account.</p>
         <LoginForm />
       </section>

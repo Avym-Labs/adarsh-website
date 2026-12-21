@@ -2,6 +2,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { reviewPostAction } from "@/app/admin/posts/actions";
+import { ActionForm } from "@/components/admin/action-form";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Database } from "@/types/database";
@@ -139,20 +141,20 @@ export default async function AdminPostsPage({ searchParams }: PostsPageProps) {
                     )}
                     {canReview && post.status === "pending" && (
                       <>
-                        <form action={reviewPostAction}>
+                        <ActionForm action={reviewPostAction} className="inline-flex flex-col gap-1">
                           <input type="hidden" name="id" value={post.id} />
                           <input type="hidden" name="status" value="published" />
-                          <Button size="sm" variant="secondary">
+                          <SubmitButton size="sm" variant="secondary" pendingLabel="Approving...">
                             Approve
-                          </Button>
-                        </form>
-                        <form action={reviewPostAction}>
+                          </SubmitButton>
+                        </ActionForm>
+                        <ActionForm action={reviewPostAction} className="inline-flex flex-col gap-1">
                           <input type="hidden" name="id" value={post.id} />
                           <input type="hidden" name="status" value="rejected" />
-                          <Button size="sm" variant="destructive">
+                          <SubmitButton size="sm" variant="destructive" pendingLabel="Rejecting...">
                             Reject
-                          </Button>
-                        </form>
+                          </SubmitButton>
+                        </ActionForm>
                       </>
                     )}
                   </div>

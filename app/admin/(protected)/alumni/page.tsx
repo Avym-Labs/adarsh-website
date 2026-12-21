@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { deleteAlumniAction, saveAlumniAction } from "@/app/admin/community/actions";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
 
@@ -62,6 +63,8 @@ function AlumniFields({ item }: { item?: Alumni }) {
           <input
             type="number"
             min={0}
+            max={100000}
+            step={1}
             name="display_order"
             defaultValue={item?.display_order ?? 0}
             className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3"
@@ -78,7 +81,7 @@ function AlumniFields({ item }: { item?: Alumni }) {
           <input type="hidden" name="is_visible" value="false" />
         </label>
       </div>
-      <Button type="submit">Save alumni record</Button>
+      <SubmitButton>Save alumni record</SubmitButton>
     </>
   );
 }
@@ -102,9 +105,9 @@ export default async function AdminAlumniPage() {
       <p className="mt-2 text-muted-foreground">Manage alumni profiles and achievements.</p>
       <details className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm">
         <summary className="cursor-pointer font-semibold">Add alumni profile</summary>
-        <form action={saveAlumniAction} className="mt-5 space-y-4">
+        <ActionForm action={saveAlumniAction} resetOnSuccess className="mt-5 space-y-4">
           <AlumniFields />
-        </form>
+        </ActionForm>
       </details>
       <div className="mt-6 space-y-4">
         {data?.map((item) => (
@@ -124,13 +127,13 @@ export default async function AdminAlumniPage() {
               </span>
             </summary>
             <div className="mt-5 space-y-4">
-              <form action={saveAlumniAction} className="space-y-4">
+              <ActionForm action={saveAlumniAction} className="space-y-4">
                 <AlumniFields item={item} />
-              </form>
-              <form action={deleteAlumniAction}>
+              </ActionForm>
+              <ActionForm action={deleteAlumniAction} className="space-y-2">
                 <input type="hidden" name="id" value={item.id} />
                 <DeleteRecordButton label={`alumni profile ${item.name}`} />
-              </form>
+              </ActionForm>
             </div>
           </details>
         ))}

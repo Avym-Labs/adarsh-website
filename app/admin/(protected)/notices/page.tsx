@@ -1,8 +1,9 @@
 import { connection } from "next/server";
+import { ActionForm } from "@/components/admin/action-form";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MediaUploadField } from "@/components/admin/media-upload-field";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { TranslationTabs } from "@/components/admin/translation-tabs";
-import { Button } from "@/components/ui/button";
 import { deleteNoticeAction, saveNoticeAction } from "@/app/admin/notices/actions";
 import { requireAdminRole } from "@/lib/admin/auth";
 import type { Json } from "@/types/database";
@@ -25,7 +26,9 @@ function NoticeFields({ notice }: NoticeFieldsProps) {
       {notice && <input type="hidden" name="id" value={notice.id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <TranslationTabs
-          fields={[{ key: "title", label: "Title", required: true, maxLength: 200 }]}
+          fields={[
+            { key: "title", label: "Title", required: true, minLength: 3, maxLength: 200 },
+          ]}
           englishValues={{ title: notice?.title ?? "" }}
           translations={notice?.translations}
         />
@@ -67,7 +70,7 @@ function NoticeFields({ notice }: NoticeFieldsProps) {
           <input type="hidden" name="is_published" value="false" />
         </label>
       </div>
-      <Button type="submit">Save notice</Button>
+      <SubmitButton>Save notice</SubmitButton>
     </>
   );
 }
@@ -94,9 +97,9 @@ export default async function AdminNoticesPage() {
       </p>
       <details className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft-sm">
         <summary className="cursor-pointer font-semibold">Add notice</summary>
-        <form action={saveNoticeAction} className="mt-5 space-y-4">
+        <ActionForm action={saveNoticeAction} resetOnSuccess className="mt-5 space-y-4">
           <NoticeFields />
-        </form>
+        </ActionForm>
       </details>
       <div className="mt-6 space-y-4">
         {notices?.map((notice) => (
@@ -112,13 +115,13 @@ export default async function AdminNoticesPage() {
               </span>
             </summary>
             <div className="mt-5 space-y-4">
-              <form action={saveNoticeAction} className="space-y-4">
+              <ActionForm action={saveNoticeAction} className="space-y-4">
                 <NoticeFields notice={notice} />
-              </form>
-              <form action={deleteNoticeAction}>
+              </ActionForm>
+              <ActionForm action={deleteNoticeAction} className="space-y-2">
                 <input type="hidden" name="id" value={notice.id} />
                 <DeleteRecordButton label={`notice ${notice.title}`} />
-              </form>
+              </ActionForm>
             </div>
           </details>
         ))}

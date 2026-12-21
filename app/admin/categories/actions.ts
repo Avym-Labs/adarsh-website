@@ -1,7 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
+import {
+  actionDbError,
+  actionError,
+  actionSuccess,
+  type AdminActionState,
+} from "@/lib/admin/action-state";
 import { requireAdminRole } from "@/lib/admin/auth";
 import { mergeTextTranslations } from "@/lib/i18n/content";
 import type { Json } from "@/types/database";
@@ -20,64 +27,105 @@ const categorySchema = z.object({
   is_active: z.enum(["true", "false"]),
 });
 
-export async function saveCategoryAction(formData: FormData) {
-  const parsed = categorySchema.safeParse({
-    id: formData.get("id") || undefined,
-    name: formData.get("name"),
-    slug: formData.get("slug"),
-    description: formData.get("description") ?? "",
-    display_order: formData.get("display_order") ?? "0",
-    is_active: formData.get("is_active") ?? "true",
-  });
-  if (!parsed.success) throw new Error("Please provide a valid category name and slug.");
-  const { supabase } = await requireAdminRole(["admin"]);
-  let existingTranslations: Json = {};
-  if (parsed.data.id) {
-    const { data: existing, error } = await supabase
-      .from("categories")
-      .select("translations")
-      .eq("id", parsed.data.id)
-      .maybeSingle();
-    if (error || !existing) {
-      console.error("Could not load category translations.", error);
-      throw new Error("Could not load this category before saving.");
+export async function saveCategoryAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  try {
+    const { supabase } = await requireAdminRole(["admin"]);
+    const parsed = categorySchema.safeParse({
+      id: formData.get("id") || undefined,
+      name: formData.get("name"),
+      slug: formData.get("slug"),
+      description: formData.get("description") ?? "",
+      display_order: formData.get("display_order") ?? "0",
+      is_active: formData.get("is_active") ?? "true",
+    });
+    if (!parsed.success) {
+      return actionError(
+        "Please provide a valid category name (at least 2 characters) and slug (lowercase letters, numbers, and hyphens).",
+      );
     }
-    existingTranslations = existing.translations;
+
+    let existingTranslations: Json = {};
+    if (parsed.data.id) {
+      const { data: existing, error } = await supabase
+        .from("categories")
+        .select("translations")
+        .eq("id", parsed.data.id)
+        .maybeSingle();
+      if (error) {
+        console.error("Could not load category translations.", error);
+        return actionDbError(error, "Could not load this category before saving.");
+      }
+      if (!existing) {
+        return actionError("This category no longer exists.");
+      }
+      existingTranslations = existing.translations;
+    }
+
+    const { id, ...fields } = parsed.data;
+    const category = {
+      ...fields,
+      translations: mergeTextTranslations(existingTranslations, formData, ["name", "description"]),
+      is_active: fields.is_active === "true",
+    };
+    const result = id
+      ? await supabase.from("categories").update(category).eq("id", id).select("id").maybeSingle()
+      : await supabase.from("categories").insert(category).select("id").maybeSingle();
+    if (result.error) {
+      console.error("Could not save blog category.", result.error);
+      return actionDbError(result.error, "Could not save this category.", {
+        duplicateMessage: "A category with this slug already exists. Choose a different slug.",
+      });
+    }
+    if (!result.data) {
+      return actionError("This category could not be changed.");
+    }
+    revalidateCategoryPages();
+    return actionSuccess(id ? "Category updated." : "Category created.");
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("Unexpected error saving category.", error);
+    return actionError("Could not save this category.");
   }
-  const { id, ...fields } = parsed.data;
-  const category = {
-    ...fields,
-    translations: mergeTextTranslations(existingTranslations, formData, ["name", "description"]),
-    is_active: fields.is_active === "true",
-  };
-  const result = id
-    ? await supabase.from("categories").update(category).eq("id", id).select("id").maybeSingle()
-    : await supabase.from("categories").insert(category).select("id").maybeSingle();
-  if (result.error) {
-    console.error("Could not save blog category.", result.error);
-    throw new Error("Could not save this category. Check that the slug is unique.");
-  }
-  if (!result.data) throw new Error("This category could not be changed.");
-  revalidatePath("/admin/categories");
-  revalidatePath("/admin/posts");
-  for (const locale of ["en", "gu", "hi"]) revalidatePath(`/${locale}/blog`);
 }
 
-export async function deleteCategoryAction(formData: FormData) {
-  const id = z.string().uuid().safeParse(formData.get("id"));
-  if (!id.success) throw new Error("Invalid category.");
-  const { supabase } = await requireAdminRole(["admin"]);
-  const { data, error } = await supabase
-    .from("categories")
-    .delete()
-    .eq("id", id.data)
-    .select("id")
-    .maybeSingle();
-  if (error) {
-    console.error("Could not delete blog category.", error);
-    throw new Error("Could not delete this category.");
+export async function deleteCategoryAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  try {
+    const { supabase } = await requireAdminRole(["admin"]);
+    const id = z.string().uuid().safeParse(formData.get("id"));
+    if (!id.success) return actionError("Invalid category.");
+
+    const { data, error } = await supabase
+      .from("categories")
+      .delete()
+      .eq("id", id.data)
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      console.error("Could not delete blog category.", error);
+      return actionDbError(error, "Could not delete this category.", {
+        foreignKeyMessage:
+          "This category is linked to existing blog posts and cannot be deleted.",
+      });
+    }
+    if (!data) {
+      return actionError("This category no longer exists.");
+    }
+    revalidateCategoryPages();
+    return actionSuccess("Category deleted.");
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("Unexpected error deleting category.", error);
+    return actionError("Could not delete this category.");
   }
-  if (!data) throw new Error("This category no longer exists.");
+}
+
+function revalidateCategoryPages() {
   revalidatePath("/admin/categories");
   revalidatePath("/admin/posts");
   for (const locale of ["en", "gu", "hi"]) revalidatePath(`/${locale}/blog`);

@@ -1,27 +1,20 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/admin/submit-button";
 
-function DeleteSubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+export function DeleteRecordButton({ label }: { label: string }) {
   return (
-    <Button
-      type="submit"
+    <SubmitButton
       size="sm"
       variant="destructive"
-      disabled={pending}
+      pendingLabel="Deleting..."
       onClick={(event) => {
         if (!window.confirm(`Delete ${label}? This action cannot be undone.`)) {
           event.preventDefault();
         }
       }}
     >
-      {pending ? "Deleting..." : "Delete"}
-    </Button>
+      Delete
+    </SubmitButton>
   );
-}
-
-export function DeleteRecordButton({ label }: { label: string }) {
-  return <DeleteSubmitButton label={label} />;
 }
