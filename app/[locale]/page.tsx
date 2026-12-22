@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, BookOpen, Lightbulb, Music2, Trophy } from "lucide-react";
 import { ActivityCard } from "@/components/cards/activity-card";
@@ -11,6 +10,7 @@ import { HomeHero } from "@/components/sections/home-hero";
 import { NoticeTicker } from "@/components/sections/notice-ticker";
 import { SectionHeading } from "@/components/sections/section-heading";
 import { StatCounter } from "@/components/sections/stat-counter";
+import { TeacherSpotlight } from "@/components/sections/teacher-spotlight";
 import { PhotoTextRow } from "@/components/sections/photo-text-row";
 import { Stagger } from "@/components/animations/stagger";
 import { AsyncPageBoundary } from "@/components/layout/async-page-boundary";
@@ -18,7 +18,6 @@ import { homePageData } from "@/data/home";
 import { Link } from "@/i18n/navigation";
 import {
   getActivities,
-  getAlumni,
   getClassTree,
   getContactSetting,
   getGalleryImages,
@@ -63,7 +62,6 @@ async function HomePageContent() {
     t,
     tPerson,
     peopleResult,
-    alumniResult,
     classTreeResult,
     noticesResult,
     activitiesResult,
@@ -74,7 +72,6 @@ async function HomePageContent() {
     getTranslations("home"),
     getTranslations("componentUI.person"),
     getPeople(),
-    getAlumni(),
     getClassTree(),
     getNotices(),
     getActivities(),
@@ -83,30 +80,6 @@ async function HomePageContent() {
     getSiteSettings(),
   ]);
   const people = peopleResult.data;
-  const alumni = alumniResult.data;
-  const teachers = people.filter(
-    (person) => person.category === "higher_secondary" || person.category === "secondary",
-  );
-  const growingTogetherPeople = [
-    ...teachers.map((teacher) => ({
-      id: `teacher-${teacher.id}`,
-      name: teacher.name,
-      photoUrl: teacher.photo_url || "/person-placeholder.svg",
-      badge: teacher.subject?.trim() || t("stats.teacherLabel"),
-      detail:
-        teacher.qualification?.trim() ||
-        `${teacher.experience_years} ${tPerson("yearsExperience")}`,
-    })),
-    ...alumni.map((item) => ({
-      id: `alumni-${item.id}`,
-      name: item.name,
-      photoUrl: item.photo_url || "/person-placeholder.svg",
-      badge: item.batch
-        ? t("stats.batchLabel", { year: item.batch })
-        : t("stats.alumniLabel"),
-      detail: item.achievement?.trim() || "",
-    })),
-  ].slice(0, 8);
   const classTree = classTreeResult.data;
   const notices = noticesResult.data;
   const activities = activitiesResult.data;
@@ -241,52 +214,6 @@ async function HomePageContent() {
               />
             ))}
           </Stagger>
-
-          {growingTogetherPeople.length > 0 && (
-            <div className="mt-12">
-              <h3 className="text-center text-lg font-semibold text-primary">
-                {t("stats.peopleHeading")}
-              </h3>
-              <Stagger className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                {growingTogetherPeople.map((member) => (
-                  <article
-                    key={member.id}
-                    className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-soft-sm"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-                      <Image
-                        src={member.photoUrl}
-                        alt={member.name}
-                        fill
-                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <p className="text-xs font-semibold text-secondary">{member.badge}</p>
-                      <h4 className="mt-1 text-base font-bold text-card-foreground">
-                        {member.name}
-                      </h4>
-                      {member.detail && (
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                          {member.detail}
-                        </p>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </Stagger>
-              <div className="mt-8 text-center">
-                <Link
-                  href="/teachers"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-6 text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                >
-                  <span>{t("stats.viewTeam")}</span>
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -349,6 +276,12 @@ async function HomePageContent() {
           </Stagger>
         </div>
       </section>
+
+      <TeacherSpotlight
+        people={people.filter(
+          (person) => person.category === "higher_secondary" || person.category === "secondary",
+        )}
+      />
 
       <section className="section-shell section-padding">
         <SectionHeading title={t("activities.heading")} subtitle={t("activities.subtitle")} />

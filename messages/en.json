@@ -207,12 +207,7 @@
       "students": "Students",
       "teachers": "Dedicated educators",
       "years": "Years of learning",
-      "results": "Academic results",
-      "peopleHeading": "Educators & alumni shaping our community",
-      "teacherLabel": "Teacher",
-      "alumniLabel": "Alumni",
-      "batchLabel": "Batch {year}",
-      "viewTeam": "Meet our team"
+      "results": "Academic results"
     },
     "classes": {
       "heading": "Learning pathways",
