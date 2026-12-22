@@ -437,7 +437,7 @@ export function getGalleryImages(fallback: ImageAsset[] = []) {
   return readPublicData<ImageAsset[]>("gallery", fallback, async (client, locale) => {
     const albumResult = await client
       .from("gallery_albums")
-      .select("id, title, display_order, translations")
+      .select("id, title, cover_url, display_order, translations")
       .eq("is_published", true)
       .order("display_order", { ascending: true });
 
@@ -466,17 +466,34 @@ export function getGalleryImages(fallback: ImageAsset[] = []) {
       const rightAlbum = albumOrder.get(right.album_id) ?? 0;
       return leftAlbum - rightAlbum || left.display_order - right.display_order;
     });
+    const albumIdsWithImages = new Set(images.map((image) => image.album_id));
+    const items: ImageAsset[] = [];
+
+    for (const album of albums) {
+      const albumTitle = albumTitles.get(album.id) || "School gallery image";
+      const albumImages = images.filter((image) => image.album_id === album.id);
+      if (albumImages.length > 0) {
+        for (const image of albumImages) {
+          items.push({
+            src: image.image_url,
+            alt: translatedText(
+              image.translations,
+              locale,
+              "alt_text",
+              image.alt_text || albumTitle,
+            ),
+          });
+        }
+      } else if (!albumIdsWithImages.has(album.id) && album.cover_url?.trim()) {
+        items.push({
+          src: album.cover_url,
+          alt: albumTitle,
+        });
+      }
+    }
 
     return {
-      data: images.map((image) => ({
-        src: image.image_url,
-        alt: translatedText(
-          image.translations,
-          locale,
-          "alt_text",
-          image.alt_text || albumTitles.get(image.album_id) || "School gallery image",
-        ),
-      })),
+      data: items,
       error: null,
     };
   });

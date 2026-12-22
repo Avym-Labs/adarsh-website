@@ -246,5 +246,8 @@ export async function deleteGalleryImageAction(
 
 function revalidateGalleryPages() {
   revalidatePath("/admin/gallery");
-  for (const locale of ["en", "gu", "hi"]) revalidatePath(`/${locale}/gallery`);
+  for (const locale of ["en", "gu", "hi"]) {
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/gallery`);
+  }
 }
