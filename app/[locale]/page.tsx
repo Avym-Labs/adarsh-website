@@ -206,24 +206,25 @@ async function HomePageContent() {
 
       <section className="bg-muted/60">
         <div className="section-shell section-padding">
-          <SectionHeading title={t("stats.heading")} />
-          <Stagger className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {stats.map((stat) => (
-              <StatCounter
-                key={stat.id}
-                value={stat.value}
-                suffix={stat.suffix}
-                label={stat.label}
-              />
-            ))}
-          </Stagger>
+          <SectionHeading
+            title={t("stats.heading")}
+            subtitle={alumni.length > 0 ? tAbout("alumni.subtitle") : undefined}
+          />
+          {stats.length > 0 && (
+            <Stagger className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {stats.map((stat) => (
+                <StatCounter
+                  key={stat.id}
+                  value={stat.value}
+                  suffix={stat.suffix}
+                  label={stat.label}
+                />
+              ))}
+            </Stagger>
+          )}
 
           {alumni.length > 0 && (
-            <div className="mt-8">
-              <p className="mx-auto max-w-2xl text-center text-fluid-base leading-relaxed text-muted-foreground">
-                {tAbout("alumni.subtitle")}
-              </p>
-              <Stagger className="mt-6 grid gap-5 md:grid-cols-3">
+            <Stagger className="mt-10 grid gap-5 md:grid-cols-3">
               {alumni.map((alumnus) => (
                 <article
                   key={alumnus.id}
@@ -252,8 +253,7 @@ async function HomePageContent() {
                   </div>
                 </article>
               ))}
-              </Stagger>
-            </div>
+            </Stagger>
           )}
         </div>
       </section>
