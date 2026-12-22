@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { BookOpen, Lightbulb, Music2, Trophy } from "lucide-react";
 import { ActivityCard } from "@/components/cards/activity-card";
@@ -13,9 +14,11 @@ import { TeacherSpotlight } from "@/components/sections/teacher-spotlight";
 import { PhotoTextRow } from "@/components/sections/photo-text-row";
 import { Stagger } from "@/components/animations/stagger";
 import { AsyncPageBoundary } from "@/components/layout/async-page-boundary";
+import { aboutPageData } from "@/data/about";
 import { homePageData } from "@/data/home";
 import {
   getActivities,
+  getAlumni,
   getClassTree,
   getContactSetting,
   getNotices,
@@ -55,19 +58,30 @@ export default function HomePage() {
 }
 
 async function HomePageContent() {
+  const [t, tPerson, tAbout] = await Promise.all([
+    getTranslations("home"),
+    getTranslations("componentUI.person"),
+    getTranslations("about"),
+  ]);
+  const fallbackAlumni = aboutPageData.alumni.map((alumnus, index) => ({
+    id: alumnus.id,
+    name: alumnus.name,
+    batch: Number(alumnus.batch),
+    achievement: tAbout(`alumni.${alumnus.achievementId}`),
+    photo_url: alumnus.photo,
+    display_order: index,
+  }));
   const [
-    t,
-    tPerson,
     peopleResult,
+    alumniResult,
     classTreeResult,
     noticesResult,
     activitiesResult,
     testimonialsResult,
     settingsResult,
   ] = await Promise.all([
-    getTranslations("home"),
-    getTranslations("componentUI.person"),
     getPeople(),
+    getAlumni(fallbackAlumni),
     getClassTree(),
     getNotices(),
     getActivities(),
@@ -75,6 +89,7 @@ async function HomePageContent() {
     getSiteSettings(),
   ]);
   const people = peopleResult.data;
+  const alumni = alumniResult.data;
   const classTree = classTreeResult.data;
   const notices = noticesResult.data;
   const activities = activitiesResult.data;
@@ -202,6 +217,44 @@ async function HomePageContent() {
               />
             ))}
           </Stagger>
+
+          {alumni.length > 0 && (
+            <div className="mt-8">
+              <p className="mx-auto max-w-2xl text-center text-fluid-base leading-relaxed text-muted-foreground">
+                {tAbout("alumni.subtitle")}
+              </p>
+              <Stagger className="mt-6 grid gap-5 md:grid-cols-3">
+              {alumni.map((alumnus) => (
+                <article
+                  key={alumnus.id}
+                  className="group overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-soft-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1.5 hover:shadow-soft-md"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                    <Image
+                      src={alumnus.photo_url || "/person-placeholder.svg"}
+                      alt={alumnus.name}
+                      fill
+                      sizes="(min-width: 768px) 33vw, 100vw"
+                      className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-5">
+                    <p className="text-sm font-semibold text-secondary">
+                      {alumnus.batch !== null &&
+                        tAbout("alumni.batchLabel", { year: alumnus.batch })}
+                    </p>
+                    <h3 className="mt-1 text-lg font-bold text-card-foreground">
+                      {alumnus.name}
+                    </h3>
+                    <p className="mt-2 leading-relaxed text-muted-foreground">
+                      {alumnus.achievement}
+                    </p>
+                  </div>
+                </article>
+              ))}
+              </Stagger>
+            </div>
+          )}
         </div>
       </section>
 
