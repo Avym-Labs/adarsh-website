@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, BookOpen, Lightbulb, Music2, Trophy } from "lucide-react";
+import { BookOpen, Lightbulb, Music2, Trophy } from "lucide-react";
 import { ActivityCard } from "@/components/cards/activity-card";
 import { ClassCard } from "@/components/cards/class-card";
 import { InfoCard } from "@/components/cards/info-card";
-import { GalleryGrid } from "@/components/sections/gallery-grid";
 import { TestimonialSlider } from "@/components/sections/testimonial-slider";
 import { HomeHero } from "@/components/sections/home-hero";
 import { NoticeTicker } from "@/components/sections/notice-ticker";
@@ -15,12 +14,10 @@ import { PhotoTextRow } from "@/components/sections/photo-text-row";
 import { Stagger } from "@/components/animations/stagger";
 import { AsyncPageBoundary } from "@/components/layout/async-page-boundary";
 import { homePageData } from "@/data/home";
-import { Link } from "@/i18n/navigation";
 import {
   getActivities,
   getClassTree,
   getContactSetting,
-  getGalleryImages,
   getNotices,
   getPeople,
   getSocialLinks,
@@ -65,7 +62,6 @@ async function HomePageContent() {
     classTreeResult,
     noticesResult,
     activitiesResult,
-    galleryResult,
     testimonialsResult,
     settingsResult,
   ] = await Promise.all([
@@ -75,7 +71,6 @@ async function HomePageContent() {
     getClassTree(),
     getNotices(),
     getActivities(),
-    getGalleryImages(),
     getTestimonials(),
     getSiteSettings(),
   ]);
@@ -83,13 +78,6 @@ async function HomePageContent() {
   const classTree = classTreeResult.data;
   const notices = noticesResult.data;
   const activities = activitiesResult.data;
-  const galleryImages =
-    galleryResult.source === "supabase"
-      ? galleryResult.data.slice(0, 6)
-      : activities.slice(0, 6).map((activity) => ({
-          src: activity.cover_url,
-          alt: activity.title,
-        }));
   const testimonials = testimonialsResult.data;
   const settings = settingsResult.data;
   const useLiveCopy = settings !== null;
@@ -300,24 +288,6 @@ async function HomePageContent() {
           </div>
         </div>
       </section>
-
-      {galleryImages.length > 0 && (
-        <section className="section-shell section-padding">
-          <SectionHeading title={t("gallery.heading")} subtitle={t("gallery.subtitle")} />
-          <div className="mt-10">
-            <GalleryGrid images={galleryImages} />
-          </div>
-          <div className="mt-8 text-center">
-            <Link
-              href="/gallery"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-6 text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              <span>{t("gallery.viewAll")}</span>
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
-        </section>
-      )}
     </main>
   );
 }
